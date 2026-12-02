@@ -1,0 +1,4 @@
+node_modules/
+04-Automation-Playwright/test-results/
+.DS_Store
+Thumbs.db
