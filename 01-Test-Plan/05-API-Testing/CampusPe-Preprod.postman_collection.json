@@ -1,0 +1,274 @@
+{
+  "info": {
+    "_postman_id": "c7a8e110-9f1a-4b65-a230-202612020001",
+    "name": "CampusPe Pre-Production API Collection",
+    "description": "Authorized read-only and validation API test collection for CampusPe pre-production (https://api-preprod.campuspe.com).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api-preprod.campuspe.com",
+      "type": "string"
+    },
+    {
+      "key": "originUrl",
+      "value": "https://preprod-5927.campuspe.com",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth - Get Current Session (Unauthenticated)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Unauthenticated user is null', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json).to.have.property('data');",
+              "  pm.expect(json.data.user).to.eql(null);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auth/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "auth", "me"]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Live Feed Default (India, Recommended, Limit 20)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response time < 2000ms', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+              "pm.test('Schema contains jobs array <= 20 and total', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.data.jobs).to.be.an('array');",
+              "  pm.expect(json.data.jobs.length).to.be.at.most(20);",
+              "  pm.expect(json.data.total).to.be.a('number');",
+              "  if (json.data.jobs.length > 0) {",
+              "    pm.expect(json.data.jobs[0]).to.include.all.keys('id', 'title', 'company', 'location', 'type');",
+              "  }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?country=india&sort=recommended&limit=20&offset=0",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "country", "value": "india" },
+            { "key": "sort", "value": "recommended" },
+            { "key": "limit", "value": "20" },
+            { "key": "offset", "value": "0" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Filter by Type (Internship)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('All returned jobs have type Internship', () => {",
+              "  const jobs = pm.response.json().data.jobs;",
+              "  jobs.forEach(j => pm.expect(j.type).to.eql('Internship'));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?country=india&type=Internship&limit=10&offset=0",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "country", "value": "india" },
+            { "key": "type", "value": "Internship" },
+            { "key": "limit", "value": "10" },
+            { "key": "offset", "value": "0" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Pagination Page 2 (Offset 10)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns <= 10 jobs', () => pm.expect(pm.response.json().data.jobs.length).to.be.at.most(10));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?country=india&sort=recommended&limit=10&offset=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "country", "value": "india" },
+            { "key": "sort", "value": "recommended" },
+            { "key": "limit", "value": "10" },
+            { "key": "offset", "value": "10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Negative Boundary (limit=-5)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', () => pm.response.to.have.status(400));",
+              "pm.test('Returns structured VALIDATION_ERROR JSON', () => {",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.error.code).to.eql('VALIDATION_ERROR');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?limit=-5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "limit", "value": "-5" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Negative Boundary (limit=99999)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?limit=99999",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "limit", "value": "99999" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Negative Invalid Sort Parameter",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status code is 400 Bad Request', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live?sort=invalid_sort&limit=5",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"],
+          "query": [
+            { "key": "sort", "value": "invalid_sort" },
+            { "key": "limit", "value": "5" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Jobs - Unsupported DELETE Method",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Rejects unsupported DELETE with 404/405', () => pm.expect([404, 405]).to.include(pm.response.code));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Origin", "value": "{{originUrl}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/jobs/live",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "jobs", "live"]
+        }
+      }
+    }
+  ]
+}
